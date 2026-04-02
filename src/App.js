@@ -9,6 +9,7 @@ const API_URL = 'http://localhost:5000/api/reviews';
 function App() {
   const [reviews, setReviews] = useState([]);
   const [averageRating, setAverageRating] = useState(0);
+  const [viewProductId, setViewProductId] = useState(1);
   
   // Modals State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -17,6 +18,9 @@ function App() {
   const [editingId, setEditingId] = useState(null);
   const [reviewToDelete, setReviewToDelete] = useState(null);
   
+  // Interactive Star Rating State for Form Hover Effect
+  const [hoverRating, setHoverRating] = useState(0);
+
   const [formData, setFormData] = useState({
     product_id: '',
     user_id: '',
@@ -31,7 +35,6 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Updated: Fetch ALL reviews directly without product_id
   const fetchReviews = async () => {
     try {
       const response = await axios.get(API_URL);
@@ -55,13 +58,14 @@ function App() {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     let parsedValue = value;
-    if (name === 'rating' || name === 'product_id' || name === 'user_id') {
+    if (name === 'product_id' || name === 'user_id') {
       parsedValue = value === '' ? '' : parseInt(value, 10);
     }
     setFormData({ ...formData, [name]: parsedValue });
   };
 
   const openModal = (review = null) => {
+    setHoverRating(0); // Reset hover effect on modal open
     if (review) {
       setEditingId(review.review_id);
       setFormData({
@@ -78,7 +82,7 @@ function App() {
         product_id: '', 
         user_id: '',
         username: '',
-        rating: 5,
+        rating: 5, // Default 5 stars
         review_text: '',
         status: 'Visible'
       });
@@ -93,7 +97,7 @@ function App() {
       return;
     }
     if (formData.rating < 1 || formData.rating > 5) {
-      toast.error('Rating must be between 1 and 5.');
+      toast.error('Please select a valid rating star.');
       return;
     }
 
@@ -131,6 +135,7 @@ function App() {
     }
   };
 
+  // Helper for displaying static stars in the table & header
   const renderStars = (rating) => {
     return [...Array(5)].map((star, index) => {
       const ratingValue = index + 1;
@@ -227,9 +232,25 @@ function App() {
                 <input type="text" name="username" value={formData.username} onChange={handleInputChange} required placeholder="Enter your name" style={{ width: '100%', padding: '8px', border: '1px solid #ccc', borderRadius: '5px', boxSizing: 'border-box' }} />
               </div>
 
+              {/* NEW INTERACTIVE STAR RATING SELECTION */}
               <div style={{ marginBottom: '15px' }}>
-                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', fontSize: '14px' }}>Rating (1-5) <span style={{color: 'red'}}>*</span></label>
-                <input type="number" name="rating" min="1" max="5" value={formData.rating} onChange={handleInputChange} required style={{ width: '100%', padding: '8px', border: '1px solid #ccc', borderRadius: '5px', boxSizing: 'border-box' }} />
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', fontSize: '14px' }}>Rating <span style={{color: 'red'}}>*</span></label>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {[...Array(5)].map((star, index) => {
+                    const ratingValue = index + 1;
+                    return (
+                      <FaStar
+                        key={index}
+                        size={28}
+                        style={{ cursor: 'pointer', transition: 'color 0.2s' }}
+                        color={ratingValue <= (hoverRating || formData.rating) ? '#ffc107' : '#e4e5e9'}
+                        onClick={() => setFormData({ ...formData, rating: ratingValue })}
+                        onMouseEnter={() => setHoverRating(ratingValue)}
+                        onMouseLeave={() => setHoverRating(0)}
+                      />
+                    );
+                  })}
+                </div>
               </div>
 
               <div style={{ marginBottom: '15px' }}>
@@ -260,7 +281,7 @@ function App() {
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
           <div style={{ backgroundColor: 'white', padding: '20px', borderRadius: '8px', width: '350px', textAlign: 'center', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
             <h3 style={{ marginTop: 0, color: '#dc3545' }}>Confirm Delete</h3>
-            <p>Are you sure you want to delete this review?</p>
+            <p>Are you sure you want to delete this review? This action cannot be undone.</p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '15px', marginTop: '20px' }}>
               <button onClick={() => setIsConfirmModalOpen(false)} style={{ padding: '8px 20px', background: '#e0e0e0', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>Cancel</button>
               <button onClick={confirmDelete} style={{ padding: '8px 20px', background: '#dc3545', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>Delete</button>
